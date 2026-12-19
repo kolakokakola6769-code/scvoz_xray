@@ -1,0 +1,29 @@
+name: Phase 3 source checks
+on:
+  push:
+    branches: [phase3-source]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: phase3-source/skvoz_src/package-lock.json
+      - name: Install dependencies
+        working-directory: phase3-source/skvoz_src
+        run: npm ci
+      - name: TypeScript check
+        working-directory: phase3-source/skvoz_src
+        run: npm run typecheck
+      - name: Tracker tests
+        working-directory: phase3-source/skvoz_src
+        run: node --experimental-strip-types --test src/lib/vision/tracker.test.ts
+      - name: Development build
+        working-directory: phase3-source/skvoz_src
+        run: npm run build:dev
