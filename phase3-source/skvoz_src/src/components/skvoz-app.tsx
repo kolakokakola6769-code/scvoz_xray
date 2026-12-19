@@ -412,6 +412,7 @@ export function SkvozApp() {
       return;
     }
     setSampleHint("");
+    appearanceRef.current.clear();
     const spec = specFromSample(`tap-${Math.round(hsv.h)}-${locks.length}`, "Захват", hsv);
     setLocks((prev) => {
       const next = [...prev.filter((item) => hueDist(item.h, spec.h) > 12), spec].slice(-3);
@@ -431,6 +432,7 @@ export function SkvozApp() {
       video.srcObject = stream;
       await video.play();
       resetTracker(trackerRef.current);
+      appearanceRef.current.clear();
       setLocks([]);
       setMode("camera");
     } catch {
@@ -442,12 +444,14 @@ export function SkvozApp() {
     stopStream(videoRef.current);
     resetSim(simRef.current);
     resetTracker(trackerRef.current);
+    appearanceRef.current.clear();
     logRef.current = [];
     setMode("table");
     setCamError("");
   }
 
   function addPreset(key: CubeKey) {
+    appearanceRef.current.clear();
     const spec = cubeSpec(key);
     setLocks((prev) => {
       const next = [...prev.filter((item) => hueDist(item.h, spec.h) > 10), spec].slice(-3);
@@ -623,7 +627,7 @@ export function SkvozApp() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => setLocks([])}
+                  onClick={() => { appearanceRef.current.clear(); setLocks([]); }}
                   className="min-h-11 rounded-full border border-line px-3 text-sm text-muted"
                 >
                   Сбросить захваты
