@@ -1,0 +1,63 @@
+name: Build Skvoz X-Ray APK
+
+on:
+  push:
+    branches: [phase3-source]
+    paths:
+      - ".github/app.json"
+      - ".github/workflows/build-skvoz-apk.yml"
+      - "phase3-source/skvoz_src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: phase3-source/skvoz_src/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Find latest Web2APK release
+        id: web2apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="https://github.com/bhawan-kavinda/Web2APK.git"
+          tag="$(git ls-remote --tags --refs --sort=-v:refname "$repo" 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)"
+          if [ -z "$tag" ]; then
+            echo "::error::No stable Web2APK release tag found."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git clone --depth 1 --branch "$tag" "$repo" "$RUNNER_TEMP/Web2APK"
+
+      - name: Build APK with Web2APK
+        env:
+          WEB_DIR: ${{ github.workspace }}/phase3-source/skvoz_src
+          CONFIG_DIR: ${{ github.workspace }}/.github
+          OUT_DIR: ${{ github.workspace }}/output
+        run: node "$RUNNER_TEMP/Web2APK/scripts/build.mjs"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Skvoz-XRay-APK
+          path: output/*.apk
+          if-no-files-found: error
+          retention-days: 14
