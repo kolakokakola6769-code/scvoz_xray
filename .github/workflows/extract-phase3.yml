@@ -25,3 +25,5 @@ jobs:
           git add phase3-source
           git commit -m "Extract phase 3 appearance source for review"
           git push origin phase3-source
+
+# Trigger extraction
