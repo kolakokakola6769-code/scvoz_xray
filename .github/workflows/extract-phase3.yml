@@ -1,0 +1,25 @@
+name: Extract phase 3 source
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract phase 3 archive to a separate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Skvoz_XRay_phase3_appearance_work.zip"
+          test -f "$archive"
+          mkdir -p phase3-source
+          unzip -q "$archive" -d phase3-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c phase3-source
+          git add phase3-source
+          git commit -m "Extract phase 3 appearance source for review"
+          git push origin phase3-source
