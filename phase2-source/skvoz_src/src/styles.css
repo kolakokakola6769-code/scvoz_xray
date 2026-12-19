@@ -1,0 +1,52 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0c1114;
+  --color-surface: #151c21;
+  --color-surface-2: #1d272e;
+  --color-fg: #e7eef2;
+  --color-muted: #8ea0ae;
+  --color-line: #2a3842;
+  --color-phosphor: #3ddc97;
+  --color-ink: #06241a;
+  --color-amber: #e2a04a;
+  --color-cube-red: #e23034;
+  --color-cube-yellow: #f0c430;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    min-height: 100vh;
+  }
+}
+
+.live-dot {
+  animation: skvoz-blink 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
+@keyframes skvoz-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
