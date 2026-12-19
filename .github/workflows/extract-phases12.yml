@@ -1,0 +1,32 @@
+name: Extract phases 1 and 2 for final merge
+on:
+  push:
+    branches: [phase3-source]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original phase archives once
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -d phase1-source ]; then
+            mkdir -p phase1-source
+            unzip -q Skvoz_XRay_phase1_neural.zip -d phase1-source
+          fi
+          if [ ! -d phase2-source ]; then
+            mkdir -p phase2-source
+            unzip -q Skvoz_XRay_phase2_visual_odometry.zip -d phase2-source
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add phase1-source phase2-source
+          if git diff --cached --quiet; then
+            echo "Sources already extracted; nothing to commit."
+            exit 0
+          fi
+          git commit -m "Extract original phase 1 and phase 2 sources for final merge"
+          git push origin phase3-source
