@@ -1,0 +1,15 @@
+{
+  "appName": "Сквозь — X-Ray",
+  "appId": "com.skvoz.xrayvision",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "apkName": "Skvoz-XRay",
+  "url": "",
+  "webDir": ".output/public",
+  "buildCommand": "npm ci && npm run build:dev",
+  "orientation": "portrait",
+  "backgroundColor": "#080d18",
+  "permissions": ["CAMERA", "INTERNET"],
+  "allowNavigation": [],
+  "offlinePage": false
+}
