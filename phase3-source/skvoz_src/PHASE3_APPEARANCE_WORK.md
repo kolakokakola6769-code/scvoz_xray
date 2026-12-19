@@ -1,6 +1,6 @@
 # Phase 3 — persistent object appearance
 
-This phase is intentionally limited to preserving the selected target's visible appearance. Phase 1 recognition and Phase 2 observer-motion compensation remain separate and are not merged here.
+This file documents the appearance-only implementation stage. The final source package now also includes Phase 1 neural object labeling and Phase 2 feature-based observer-motion compensation.
 
 ## Implemented in this revision
 
