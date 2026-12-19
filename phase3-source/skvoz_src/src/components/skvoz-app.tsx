@@ -18,6 +18,7 @@ import {
 } from "@/lib/vision/color";
 import { paintOverlay, type DrawFlags } from "@/lib/vision/overlay";
 import { hasUsableAppearanceMask } from "@/lib/vision/appearance";
+import { detectObjects, loadNeuralDetector, type NeuralDetection } from "@/lib/vision/neural-detector";
 import {
   carrierLabel,
   createSim,
@@ -147,6 +148,9 @@ export function SkvozApp() {
   const trackerRef = useRef<Tracker>(createTracker());
   // Per-target appearance cache: stores an alpha-masked crop captured while the target is visible.
   const appearanceRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const neuralModelRef = useRef<Awaited<ReturnType<typeof loadNeuralDetector>> | null>(null);
+  const neuralDetectionsRef = useRef<NeuralDetection[]>([]);
+  const neuralBusyRef = useRef(false);
   const frameRef = useRef<Frame | null>(null);
   const modeRef = useRef<Mode>("table");
   const flagsRef = useRef<UiFlags>(DEFAULT_FLAGS);
@@ -158,6 +162,7 @@ export function SkvozApp() {
   const [locks, setLocks] = useState<TargetSpec[]>([]);
   const [camError, setCamError] = useState("");
   const [sampleHint, setSampleHint] = useState("");
+  const [neuralStatus, setNeuralStatus] = useState("Нейросеть загружается…");
   const [hud, setHud] = useState<Hud>({
     tracks: [],
     log: [],
@@ -193,6 +198,7 @@ export function SkvozApp() {
     let lastHud = 0;
     let frames = 0;
     let fpsStamp = performance.now();
+    let lastNeuralAt = 0;
 
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -228,6 +234,16 @@ export function SkvozApp() {
           drawCover(vctx, video, w, h);
           drawCover(actx, video, 240, 135);
         }
+      }
+
+      if (currentMode === "camera" && neuralModelRef.current && !neuralBusyRef.current && now - lastNeuralAt >= 420) {
+        lastNeuralAt = now;
+        neuralBusyRef.current = true;
+        void detectObjects(neuralModelRef.current, analyze).then((detections) => {
+          neuralDetectionsRef.current = detections;
+        }).catch(() => {
+          neuralDetectionsRef.current = [];
+        }).finally(() => { neuralBusyRef.current = false; });
       }
 
       const frame = actx.getImageData(0, 0, 240, 135);
@@ -367,7 +383,15 @@ export function SkvozApp() {
   }, []);
 
   useEffect(() => {
-    return () => stopStream(videoRef.current);
+    let active = true;
+    void loadNeuralDetector().then((model) => {
+      if (!active) return;
+      neuralModelRef.current = model;
+      setNeuralStatus("Нейросеть COCO-SSD готова");
+    }).catch(() => {
+      if (active) setNeuralStatus("Нейросеть недоступна: проверьте интернет; цветовой захват остаётся доступен");
+    });
+    return () => { active = false; stopStream(videoRef.current); };
   }, []);
 
   function localPoint(event: { clientX: number; clientY: number }) {
@@ -402,13 +426,19 @@ export function SkvozApp() {
     if (!frame) return;
     const point = localPoint(event);
     const hsv = sampleHsv(frame, point.x, point.y);
+    const px = point.x * 240;
+    const py = point.y * 135;
+    const neuralHit = neuralDetectionsRef.current
+      .filter((detection) => detection.score >= 0.42 && px >= detection.bbox[0] && py >= detection.bbox[1] && px <= detection.bbox[0] + detection.bbox[2] && py <= detection.bbox[1] + detection.bbox[3])
+      .sort((a, b) => b.score - a.score)[0];
     if (!hsv || hsv.s < 0.22 || hsv.v < 0.2) {
       setSampleHint("Мало цвета. Нажмите в центр кубика, не на стол.");
       return;
     }
     setSampleHint("");
     appearanceRef.current.clear();
-    const spec = specFromSample(`tap-${Math.round(hsv.h)}-${locks.length}`, "Захват", hsv);
+    const neuralLabel = neuralHit ? `${neuralHit.class} · ${Math.round(neuralHit.score * 100)}%` : "Выбранный объект";
+    const spec = specFromSample(`tap-${Math.round(hsv.h)}-${locks.length}`, neuralLabel, hsv);
     setLocks((prev) => {
       const next = [...prev.filter((item) => hueDist(item.h, spec.h) > 12), spec].slice(-3);
       return next.map((item, index) => ({ ...item, label: `Объект ${index + 1}` }));
@@ -539,6 +569,7 @@ export function SkvozApp() {
           </p>
           {camError ? <p className="mt-2 text-sm text-amber">{camError}</p> : null}
           {sampleHint ? <p className="mt-2 text-sm text-amber">{sampleHint}</p> : null}
+          {mode === "camera" ? <p className="mt-2 text-xs text-muted">{neuralStatus}. Детекции: {neuralDetectionsRef.current.length}</p> : null}
         </section>
 
         <aside className="flex min-w-0 flex-col gap-3">
