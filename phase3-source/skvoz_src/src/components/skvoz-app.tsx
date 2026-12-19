@@ -180,6 +180,12 @@ export function SkvozApp() {
     if (!vctx || !actx) return;
     analyze.width = 240;
     analyze.height = 135;
+    // Reuse mask canvases across animation frames to avoid per-frame allocations.
+    const lowMaskCanvas = document.createElement("canvas");
+    lowMaskCanvas.width = 48;
+    lowMaskCanvas.height = 27;
+    const lowMaskCtx = lowMaskCanvas.getContext("2d");
+    const cropMaskCanvas = document.createElement("canvas");
 
     let raf = 0;
     let last = performance.now();
@@ -273,17 +279,13 @@ export function SkvozApp() {
         cacheCtx.drawImage(view, left, top, cropW, cropH, 0, 0, cropW, cropH);
 
         // Convert the target's 48×27 mask into a crop-sized alpha mask.
-        const lowMask = document.createElement("canvas");
-        lowMask.width = 48;
-        lowMask.height = 27;
-        const lowCtx = lowMask.getContext("2d");
-        const cropMask = document.createElement("canvas");
-        cropMask.width = cropW;
-        cropMask.height = cropH;
-        const cropMaskCtx = cropMask.getContext("2d");
-        if (!lowCtx || !cropMaskCtx) continue;
+        if (!lowMaskCtx) continue;
+        cropMaskCanvas.width = cropW;
+        cropMaskCanvas.height = cropH;
+        const cropMaskCtx = cropMaskCanvas.getContext("2d");
+        if (!cropMaskCtx) continue;
 
-        const maskImage = lowCtx.createImageData(48, 27);
+        const maskImage = lowMaskCtx.createImageData(48, 27);
         for (let i = 0; i < maskCells.length; i++) {
           if (maskCells[i] !== targetIndex + 1) continue;
           const pixel = i * 4;
@@ -292,11 +294,11 @@ export function SkvozApp() {
           maskImage.data[pixel + 2] = 255;
           maskImage.data[pixel + 3] = 255;
         }
-        lowCtx.putImageData(maskImage, 0, 0);
+        lowMaskCtx.putImageData(maskImage, 0, 0);
         cropMaskCtx.imageSmoothingEnabled = true;
         cropMaskCtx.imageSmoothingQuality = "high";
         cropMaskCtx.drawImage(
-          lowMask,
+          lowMaskCanvas,
           (left / viewPixelsW) * 48,
           (top / viewPixelsH) * 27,
           (cropW / viewPixelsW) * 48,
@@ -307,7 +309,7 @@ export function SkvozApp() {
           cropH,
         );
         cacheCtx.globalCompositeOperation = "destination-in";
-        cacheCtx.drawImage(cropMask, 0, 0);
+        cacheCtx.drawImage(cropMaskCanvas, 0, 0);
         cacheCtx.globalCompositeOperation = "source-over";
       }
 
