@@ -234,23 +234,31 @@ export function SkvozApp() {
         dt,
       );
 
-      // Capture the selected target's visible appearance before drawing HUD/X-Ray graphics.
-      // A low-resolution tracker mask is expanded to the display canvas, then used as alpha.
-      // This cache is a visual memory of the last visible frame, not a claim to see through opaque material.
+      // Keep the best recent fully visible appearance for each selected target.
+      // Partial views must never replace a complete cached cutout with a fragment.
       const targetSpecs = targetsRef.current;
       const viewPixelsW = view.width;
       const viewPixelsH = view.height;
+      const maskCells = trackerRef.current.mask;
       for (const track of stepped.tracks) {
-        if (track.state !== "visible" && track.state !== "partial") continue;
+        if (track.state !== "visible") continue;
         const targetIndex = targetSpecs.findIndex((spec) => spec.id === track.id);
         if (targetIndex < 0) continue;
+
+        // Ignore weak masks so a transient color hit cannot erase a good capture.
+        let matchedCells = 0;
+        for (let i = 0; i < maskCells.length; i++) {
+          if (maskCells[i] === targetIndex + 1) matchedCells++;
+        }
+        if (matchedCells < 4) continue;
+
         const left = Math.max(0, Math.floor((track.x - track.w * 0.62) * viewPixelsW));
         const top = Math.max(0, Math.floor((track.y - track.h * 0.62) * viewPixelsH));
         const right = Math.min(viewPixelsW, Math.ceil((track.x + track.w * 0.62) * viewPixelsW));
         const bottom = Math.min(viewPixelsH, Math.ceil((track.y + track.h * 0.62) * viewPixelsH));
         const cropW = right - left;
         const cropH = bottom - top;
-        if (cropW < 3 || cropH < 3) continue;
+        if (cropW < 6 || cropH < 6) continue;
 
         let cache = appearanceRef.current.get(track.id);
         if (!cache) {
@@ -259,39 +267,48 @@ export function SkvozApp() {
         }
         cache.width = cropW;
         cache.height = cropH;
-        const cacheCtx = cache.getContext("2d", { willReadFrequently: true });
+        const cacheCtx = cache.getContext("2d");
         if (!cacheCtx) continue;
         cacheCtx.clearRect(0, 0, cropW, cropH);
         cacheCtx.drawImage(view, left, top, cropW, cropH, 0, 0, cropW, cropH);
 
-        const maskCanvas = document.createElement("canvas");
-        maskCanvas.width = viewPixelsW;
-        maskCanvas.height = viewPixelsH;
-        const maskCtx = maskCanvas.getContext("2d");
-        if (maskCtx) {
-          const maskImage = maskCtx.createImageData(48, 27);
-          const sourceMask = trackerRef.current.mask;
-          for (let i = 0; i < sourceMask.length; i++) {
-            if (sourceMask[i] !== targetIndex + 1) continue;
-            const pixel = i * 4;
-            maskImage.data[pixel] = 255;
-            maskImage.data[pixel + 1] = 255;
-            maskImage.data[pixel + 2] = 255;
-            maskImage.data[pixel + 3] = 255;
-          }
-          const lowMask = document.createElement("canvas");
-          lowMask.width = 48;
-          lowMask.height = 27;
-          const lowCtx = lowMask.getContext("2d");
-          if (lowCtx) {
-            lowCtx.putImageData(maskImage, 0, 0);
-            maskCtx.imageSmoothingEnabled = true;
-            maskCtx.drawImage(lowMask, 0, 0, viewPixelsW, viewPixelsH);
-            cacheCtx.globalCompositeOperation = "destination-in";
-            cacheCtx.drawImage(maskCanvas, left, top, cropW, cropH, 0, 0, cropW, cropH);
-            cacheCtx.globalCompositeOperation = "source-over";
-          }
+        // Convert the target's 48×27 mask into a crop-sized alpha mask.
+        const lowMask = document.createElement("canvas");
+        lowMask.width = 48;
+        lowMask.height = 27;
+        const lowCtx = lowMask.getContext("2d");
+        const cropMask = document.createElement("canvas");
+        cropMask.width = cropW;
+        cropMask.height = cropH;
+        const cropMaskCtx = cropMask.getContext("2d");
+        if (!lowCtx || !cropMaskCtx) continue;
+
+        const maskImage = lowCtx.createImageData(48, 27);
+        for (let i = 0; i < maskCells.length; i++) {
+          if (maskCells[i] !== targetIndex + 1) continue;
+          const pixel = i * 4;
+          maskImage.data[pixel] = 255;
+          maskImage.data[pixel + 1] = 255;
+          maskImage.data[pixel + 2] = 255;
+          maskImage.data[pixel + 3] = 255;
         }
+        lowCtx.putImageData(maskImage, 0, 0);
+        cropMaskCtx.imageSmoothingEnabled = true;
+        cropMaskCtx.imageSmoothingQuality = "high";
+        cropMaskCtx.drawImage(
+          lowMask,
+          (left / viewPixelsW) * 48,
+          (top / viewPixelsH) * 27,
+          (cropW / viewPixelsW) * 48,
+          (cropH / viewPixelsH) * 27,
+          0,
+          0,
+          cropW,
+          cropH,
+        );
+        cacheCtx.globalCompositeOperation = "destination-in";
+        cacheCtx.drawImage(cropMask, 0, 0);
+        cacheCtx.globalCompositeOperation = "source-over";
       }
 
       paintOverlay(vctx, w, h, stepped.tracks, trackerRef.current.mask, 48, 27, flagsNow);
