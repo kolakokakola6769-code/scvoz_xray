@@ -9,7 +9,7 @@ import {
   isSkin,
   rgbToHsv,
 } from "./color.ts";
-import { FLAGS_ON, createTracker, stepTracker, type Frame, type VisionFlags } from "./tracker.ts";
+import { FLAGS_ON, createTracker, estimateCameraShift, stepTracker, type Frame, type VisionFlags } from "./tracker.ts";
 
 const W = 240;
 const H = 135;
@@ -48,6 +48,25 @@ function fillCircle(f: Frame, cx: number, cy: number, r: number, rgb: readonly [
     }
   }
 }
+
+test("visual odometry estimates global camera pan from textured background", () => {
+  const tr = createTracker();
+  const textured = (offsetX: number): Frame => {
+    const f = frame();
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const sx = x - offsetX;
+        const value = (Math.floor(sx / 7) * 73 + Math.floor(y / 9) * 131 + (Math.floor(sx / 5) % 2) * 57 + (Math.floor(y / 6) % 2) * 41) % 256;
+        put(f, x, y, [value, value, value]);
+      }
+    }
+    return f;
+  };
+  assert.deepEqual(estimateCameraShift(tr, textured(0)), { dx: 0, dy: 0 });
+  const shift = estimateCameraShift(tr, textured(10));
+  assert.ok(shift.dx >= 1 && shift.dx <= 3, `expected a positive pan estimate, dx=${shift.dx}`);
+  assert.equal(shift.dy, 0);
+});
 
 test("palette classes stay separable", () => {
   assert.equal(isSkin(rgbToHsv(...SKIN_RGB)), true);
