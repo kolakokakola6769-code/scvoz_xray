@@ -21,6 +21,9 @@ jobs:
       - name: TypeScript check
         working-directory: phase3-source/skvoz_src
         run: npm run typecheck
+      - name: Appearance cache tests
+        working-directory: phase3-source/skvoz_src
+        run: node --experimental-strip-types --test src/lib/vision/appearance.test.ts
       - name: Existing tracker regression tests (record failures without changing phase 1/2)
         working-directory: phase3-source/skvoz_src
         continue-on-error: true
