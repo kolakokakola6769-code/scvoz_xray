@@ -1,6 +1,8 @@
 name: Extract phase 3 source
 on:
   workflow_dispatch:
+  push:
+    branches: [phase3-source]
 permissions:
   contents: write
 jobs:
