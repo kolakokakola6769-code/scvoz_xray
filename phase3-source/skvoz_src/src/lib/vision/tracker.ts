@@ -648,11 +648,14 @@ function snapshot(live: Live): TrackSnapshot {
   };
 }
 
-/** Estimate dominant image-plane camera motion from a coarse luminance grid.
- * Positive dx/dy means the scene moved right/down in the current frame.
- * This is a lightweight global-motion approximation, not inertial/world tracking.
+/**
+ * Robust image-plane visual odometry approximation.
+ * Tracks textured corners between consecutive luminance grids using patch matching,
+ * then estimates dominant camera translation with a median consensus. Object-local
+ * motion is rejected as an outlier when most scene features belong to the background.
+ * This is 2D translational VO; it does not recover metric 3D camera pose.
  */
-function estimateCameraShift(tr: Tracker, frame: Frame): { dx: number; dy: number } {
+export function estimateCameraShift(tr: Tracker, frame: Frame): { dx: number; dy: number } {
   const current = new Uint8Array(COLS * ROWS);
   const { width, height, data } = frame;
   for (let gy = 0; gy < ROWS; gy++) {
@@ -660,7 +663,7 @@ function estimateCameraShift(tr: Tracker, frame: Frame): { dx: number; dy: numbe
     for (let gx = 0; gx < COLS; gx++) {
       const px = Math.min(width - 1, Math.floor((gx + 0.5) * width / COLS));
       const i = (py * width + px) * 4;
-      current[gy * COLS + gx] = (data[i] * 3 + data[i + 1] * 6 + data[i + 2]) / 10;
+      current[gy * COLS + gx] = Math.round((data[i] * 3 + data[i + 1] * 6 + data[i + 2]) / 10);
     }
   }
   if (!tr.hasPreviousFrame) {
@@ -668,28 +671,92 @@ function estimateCameraShift(tr: Tracker, frame: Frame): { dx: number; dy: numbe
     tr.hasPreviousFrame = true;
     return { dx: 0, dy: 0 };
   }
-  let bestDx = 0, bestDy = 0, bestScore = Number.POSITIVE_INFINITY;
-  const radiusX = 5, radiusY = 4;
-  for (let dy = -radiusY; dy <= radiusY; dy++) {
-    for (let dx = -radiusX; dx <= radiusX; dx++) {
-      let score = 0, count = 0;
-      for (let y = radiusY + 1; y < ROWS - radiusY - 1; y += 1) {
-        const py = y - dy;
-        if (py < 0 || py >= ROWS) continue;
-        for (let x = radiusX + 1; x < COLS - radiusX - 1; x += 1) {
-          const px = x - dx;
-          if (px < 0 || px >= COLS) continue;
-          score += Math.abs(current[y * COLS + x] - tr.previousGray[py * COLS + px]);
-          count++;
+
+  const prev = tr.previousGray;
+  const candidates: { x: number; y: number; strength: number }[] = [];
+  // Shi–Tomasi-like corner score on the current frame; corners are more reliable
+  // than uniform areas or single-direction edges for matching.
+  for (let y = 2; y < ROWS - 2; y += 1) {
+    for (let x = 2; x < COLS - 2; x += 1) {
+      let xx = 0, yy = 0, xy = 0;
+      for (let py = -1; py <= 1; py++) {
+        for (let px = -1; px <= 1; px++) {
+          const idx = (y + py) * COLS + x + px;
+          const gx = current[idx + 1] - current[idx - 1];
+          const gy = current[idx + COLS] - current[idx - COLS];
+          xx += gx * gx; yy += gy * gy; xy += gx * gy;
         }
       }
-      if (count && score / count < bestScore) { bestScore = score / count; bestDx = dx; bestDy = dy; }
+      const det = xx * yy - xy * xy;
+      const trace = xx + yy;
+      const score = trace > 0 ? (trace - Math.sqrt(Math.max(0, trace * trace - 4 * det))) / 2 : 0;
+      if (score > 1800) candidates.push({ x, y, strength: score });
     }
   }
+  candidates.sort((a, b) => b.strength - a.strength);
+
+  const flows: { dx: number; dy: number; error: number }[] = [];
+  const patchRadius = 1;
+  const searchRadius = 6;
+  const maxFeatures = 56;
+  // Spatially thin the strongest corners so one textured region cannot dominate.
+  const occupied = new Uint8Array(COLS * ROWS);
+  for (const point of candidates) {
+    if (flows.length >= maxFeatures) break;
+    let crowded = false;
+    for (let oy = -2; oy <= 2 && !crowded; oy++) {
+      for (let ox = -2; ox <= 2; ox++) {
+        const nx = point.x + ox, ny = point.y + oy;
+        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && occupied[ny * COLS + nx]) { crowded = true; break; }
+      }
+    }
+    if (crowded) continue;
+    occupied[point.y * COLS + point.x] = 1;
+
+    let bestDx = 0, bestDy = 0;
+    let best = Number.POSITIVE_INFINITY, second = Number.POSITIVE_INFINITY;
+    for (let dy = -searchRadius; dy <= searchRadius; dy++) {
+      for (let dx = -searchRadius; dx <= searchRadius; dx++) {
+        const oldX = point.x - dx, oldY = point.y - dy;
+        if (oldX < patchRadius || oldY < patchRadius || oldX >= COLS - patchRadius || oldY >= ROWS - patchRadius) continue;
+        let error = 0, count = 0;
+        for (let py = -patchRadius; py <= patchRadius; py++) {
+          for (let px = -patchRadius; px <= patchRadius; px++) {
+            const ci = (point.y + py) * COLS + point.x + px;
+            const pi = (oldY + py) * COLS + oldX + px;
+            error += Math.abs(current[ci] - prev[pi]);
+            count++;
+          }
+        }
+        error /= count;
+        if (error < best) { second = best; best = error; bestDx = dx; bestDy = dy; }
+        else if (error < second) second = error;
+      }
+    }
+    // Reject low-quality matches and ambiguous repeated-texture matches.
+    if (best <= 24 && (second === Number.POSITIVE_INFINITY || best < second * 0.92)) {
+      flows.push({ dx: bestDx, dy: bestDy, error: best });
+    }
+  }
+
   tr.previousGray.set(current);
-  // Reject implausible large shifts; they often indicate a scene cut or exposure jump.
-  if (bestScore > 38) return { dx: 0, dy: 0 };
-  return { dx: bestDx, dy: bestDy };
+  if (flows.length < 5) return { dx: 0, dy: 0 };
+  const median = (values: number[]) => {
+    values.sort((a, b) => a - b);
+    const mid = Math.floor(values.length / 2);
+    return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+  };
+  const medX = median(flows.map((flow) => flow.dx));
+  const medY = median(flows.map((flow) => flow.dy));
+  const devX = median(flows.map((flow) => Math.abs(flow.dx - medX)));
+  const devY = median(flows.map((flow) => Math.abs(flow.dy - medY)));
+  const inliers = flows.filter((flow) => Math.abs(flow.dx - medX) <= Math.max(1.5, 2.5 * devX) && Math.abs(flow.dy - medY) <= Math.max(1.5, 2.5 * devY));
+  if (inliers.length < 5) return { dx: 0, dy: 0 };
+  const dx = median(inliers.map((flow) => flow.dx));
+  const dy = median(inliers.map((flow) => flow.dy));
+  // Avoid abrupt camera-motion spikes caused by a scene cut/exposure shift.
+  if (Math.abs(dx) > searchRadius || Math.abs(dy) > searchRadius) return { dx: 0, dy: 0 };
+  return { dx, dy };
 }
 
 export function stepTracker(
