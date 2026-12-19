@@ -151,9 +151,9 @@ export function paintOverlay(
     }
 
     if (track.state === "xray") {
-      ghost(ctx, x, y, Math.max(34, track.w * w * 0.9), Math.max(30, track.h * h * 0.9), PHOS);
+      ghost(ctx, x, y, Math.max(34, track.w * w * 0.9), PHOS);
       if (flags.split && track.split) {
-        ghost(ctx, track.split.x * w, track.split.y * h, 28, 24, AMBER);
+        ghost(ctx, track.split.x * w, track.split.y * h, 28, AMBER);
       }
     } else if (track.state === "lost") {
       ctx.strokeStyle = MUTED;
