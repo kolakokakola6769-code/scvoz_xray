@@ -21,9 +21,10 @@ jobs:
           unzip -q "$archive" -d phase3-source
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c phase3-source
           git add phase3-source
           git commit -m "Extract phase 3 appearance source for review"
           git push origin phase3-source
 
 # Trigger extraction
+
+# Retry after fixing existing branch handling
