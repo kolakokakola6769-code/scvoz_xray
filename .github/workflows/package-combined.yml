@@ -40,6 +40,10 @@ jobs:
             -x 'skvoz_src/.vercel/*' 'skvoz_src/.grok/*' 'skvoz_src/screenshots/*' 'skvoz_src/node_modules/*'
           cd ..
           test -s Skvoz_XRay_combined_final.zip
+          unzip -t Skvoz_XRay_combined_final.zip
+          unzip -Z1 Skvoz_XRay_combined_final.zip | grep -qx 'skvoz_src/src/lib/vision/neural-detector.ts'
+          unzip -Z1 Skvoz_XRay_combined_final.zip | grep -qx 'skvoz_src/src/lib/vision/appearance.ts'
+          unzip -Z1 Skvoz_XRay_combined_final.zip | grep -qx 'skvoz_src/src/lib/vision/tracker.ts'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Skvoz_XRay_combined_final.zip
