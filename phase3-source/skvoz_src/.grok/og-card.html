@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<style>
+  @font-face {
+    font-family: "Unbounded";
+    src: url("file:///workspace/.grok/fonts/Unbounded-Bold.ttf") format("truetype");
+    font-weight: 200 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "Lib";
+    src: url("file:///usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf") format("truetype");
+    font-weight: 400;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 1200px; height: 630px; overflow: hidden;
+    background: #0c1114; color: #e7eef2;
+  }
+  .scan {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 68%, rgba(61,220,151,0.10), transparent 64%),
+      radial-gradient(ellipse 100% 90% at 50% 42%, transparent 42%, rgba(0,0,0,0.58) 100%),
+      repeating-linear-gradient(to bottom, rgba(61,220,151,0.04) 0 1px, transparent 1px 4px);
+  }
+  svg.scene { position: absolute; inset: 0; width: 1200px; height: 630px; }
+  .lockup {
+    position: absolute; left: 0; right: 0; top: 40px;
+    text-align: center; z-index: 3;
+  }
+  h1 {
+    margin: 0;
+    font-family: "Unbounded", "Liberation Sans", sans-serif;
+    font-weight: 680;
+    font-size: 128px;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    color: #e7eef2;
+    text-shadow: 0 0 26px rgba(61,220,151,0.30), 0 2px 0 rgba(0,0,0,0.45);
+  }
+  .rule {
+    width: 156px; height: 2px; margin: 14px auto 0;
+    background: linear-gradient(90deg, transparent, #3ddc97, transparent);
+  }
+  p {
+    margin: 11px 0 0;
+    font-family: "Lib", "Liberation Sans", sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.48em;
+    text-indent: 0.48em;
+    color: #3ddc97;
+  }
+</style>
+</head>
+<body>
+  <div class="scan"></div>
+  <svg class="scene" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bodyShade" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#c9d6dc" stop-opacity="0.20"/>
+        <stop offset="0.42" stop-color="#243036" stop-opacity="0.78"/>
+        <stop offset="1" stop-color="#0c1114" stop-opacity="0.92"/>
+      </linearGradient>
+      <radialGradient id="bloom" cx="50%" cy="46%" r="50%">
+        <stop offset="0" stop-color="#3ddc97" stop-opacity="0.22"/>
+        <stop offset="1" stop-color="#3ddc97" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#243038"/>
+        <stop offset="1" stop-color="#10161a"/>
+      </linearGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+      <filter id="grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+    </defs>
+
+    <ellipse cx="600" cy="586" rx="460" ry="34" fill="#151c21"/>
+    <ellipse cx="600" cy="574" rx="410" ry="22" fill="url(#table)"/>
+    <ellipse cx="600" cy="556" rx="120" ry="12" fill="#000" opacity="0.40" filter="url(#soft)"/>
+
+    <ellipse cx="600" cy="470" rx="230" ry="150" fill="url(#bloom)"/>
+
+    <!-- cup body first: the occluder -->
+    <path d="M458 392
+             C452 436, 486 512, 512 548
+             A92 18 0 0 0 688 548
+             C714 512, 748 436, 742 392
+             A142 32 0 0 1 458 392 Z"
+          fill="url(#bodyShade)" stroke="#e7eef2" stroke-opacity="0.22" stroke-width="1.4"/>
+    <path d="M486 414 C484 458, 508 512, 528 540" fill="none" stroke="#e7eef2" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round"/>
+    <path d="M732 424 C806 418, 824 498, 726 528" fill="none" stroke="#8ea0a8" stroke-opacity="0.7" stroke-width="16" stroke-linecap="round"/>
+    <path d="M732 424 C806 418, 824 498, 726 528" fill="none" stroke="#e7eef2" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- x-ray cube drawn through the cup -->
+    <g filter="url(#soft)"><line x1="486.6" y1="501.4" x2="573.4" y2="554.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="486.6" y1="501.4" x2="486.6" y2="361.4" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="486.6" y1="501.4" x2="626.6" y2="501.4" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="573.4" y1="554.6" x2="573.4" y2="414.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="573.4" y1="554.6" x2="713.4" y2="554.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="486.6" y1="361.4" x2="573.4" y2="414.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="486.6" y1="361.4" x2="626.6" y2="361.4" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="573.4" y1="414.6" x2="713.4" y2="414.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="626.6" y1="501.4" x2="713.4" y2="554.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="626.6" y1="501.4" x2="626.6" y2="361.4" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="713.4" y1="554.6" x2="713.4" y2="414.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/><line x1="626.6" y1="361.4" x2="713.4" y2="414.6" stroke="#3ddc97" stroke-width="8" stroke-linecap="round" opacity="0.45"/></g>
+    <g><line x1="486.6" y1="501.4" x2="573.4" y2="554.6" stroke="#2eae78" stroke-width="2.15" stroke-linecap="round" opacity="0.9"/><line x1="486.6" y1="501.4" x2="486.6" y2="361.4" stroke="#1f8f60" stroke-width="2.15" stroke-linecap="round" opacity="0.7"/><line x1="486.6" y1="501.4" x2="626.6" y2="501.4" stroke="#1f8f60" stroke-width="2.15" stroke-linecap="round" opacity="0.7"/><line x1="573.4" y1="554.6" x2="573.4" y2="414.6" stroke="#9dffcf" stroke-width="2.6" stroke-linecap="round" opacity="1"/><line x1="573.4" y1="554.6" x2="713.4" y2="554.6" stroke="#9dffcf" stroke-width="2.6" stroke-linecap="round" opacity="1"/><line x1="486.6" y1="361.4" x2="573.4" y2="414.6" stroke="#e9fff6" stroke-width="2.5" stroke-linecap="round" opacity="1"/><line x1="486.6" y1="361.4" x2="626.6" y2="361.4" stroke="#1f8f60" stroke-width="2.15" stroke-linecap="round" opacity="0.7"/><line x1="573.4" y1="414.6" x2="713.4" y2="414.6" stroke="#e9fff6" stroke-width="2.5" stroke-linecap="round" opacity="1"/><line x1="626.6" y1="501.4" x2="713.4" y2="554.6" stroke="#2eae78" stroke-width="2.15" stroke-linecap="round" opacity="0.9"/><line x1="626.6" y1="501.4" x2="626.6" y2="361.4" stroke="#1f8f60" stroke-width="2.15" stroke-linecap="round" opacity="0.7"/><line x1="713.4" y1="554.6" x2="713.4" y2="414.6" stroke="#9dffcf" stroke-width="2.6" stroke-linecap="round" opacity="1"/><line x1="626.6" y1="361.4" x2="713.4" y2="414.6" stroke="#e9fff6" stroke-width="2.5" stroke-linecap="round" opacity="1"/></g>
+
+    <!-- physical rim sits in front; the ghost still crosses the wall below it -->
+    <ellipse cx="600" cy="392" rx="142" ry="32" fill="#12181c" fill-opacity="0.55" stroke="#e7eef2" stroke-opacity="0.78" stroke-width="2.3"/>
+    <ellipse cx="600" cy="390" rx="116" ry="20" fill="none" stroke="#3ddc97" stroke-opacity="0.28" stroke-width="1.3"/>
+
+    <g>
+<path d="M460.6 367.4 V335.4 H492.6" fill="none" stroke="#3ddc97" stroke-width="2.3"/>
+<path d="M739.4 367.4 V335.4 H707.4" fill="none" stroke="#3ddc97" stroke-width="2.3"/>
+<path d="M460.6 548.6 V580.6 H492.6" fill="none" stroke="#3ddc97" stroke-width="2.3"/>
+<path d="M739.4 548.6 V580.6 H707.4" fill="none" stroke="#e2a04a" stroke-width="2.3"/>
+<path d="M591.0 335.4 h18" stroke="#3ddc97" stroke-width="1.5" opacity="0.85"/>
+<path d="M591.0 580.6 h18" stroke="#3ddc97" stroke-width="1.5" opacity="0.85"/>
+<path d="M460.6 449.0 v18" stroke="#3ddc97" stroke-width="1.5" opacity="0.85"/>
+<path d="M739.4 449.0 v18" stroke="#e2a04a" stroke-width="1.5" opacity="0.95"/>
+<circle cx="600" cy="458" r="3" fill="#e2a04a"/>
+<circle cx="600" cy="458" r="7" fill="none" stroke="#e2a04a" stroke-width="1.15"/>
+</g>
+
+    <g fill="none" stroke="#3ddc97" stroke-width="2" opacity="0.8">
+      <path d="M34 76 V34 H76"/>
+      <path d="M1166 76 V34 H1124"/>
+      <path d="M34 554 V596 H76"/>
+    </g>
+    <path d="M1166 554 V596 H1124" fill="none" stroke="#e2a04a" stroke-width="2" opacity="0.95"/>
+
+    <g filter="url(#grain)" opacity="0.045">
+      <rect width="1200" height="630"/>
+    </g>
+  </svg>
+  <div class="lockup">
+    <h1>Сквозь</h1>
+    <div class="rule"></div>
+    <p>ЖИВОЙ ТРЕКЕР</p>
+  </div>
+</body>
+</html>
