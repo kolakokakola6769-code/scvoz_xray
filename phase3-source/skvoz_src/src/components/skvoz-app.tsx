@@ -17,6 +17,7 @@ import {
   type TargetSpec,
 } from "@/lib/vision/color";
 import { paintOverlay, type DrawFlags } from "@/lib/vision/overlay";
+import { hasUsableAppearanceMask } from "@/lib/vision/appearance";
 import {
   carrierLabel,
   createSim,
@@ -247,16 +248,8 @@ export function SkvozApp() {
       const viewPixelsH = view.height;
       const maskCells = trackerRef.current.mask;
       for (const track of stepped.tracks) {
-        if (track.state !== "visible") continue;
         const targetIndex = targetSpecs.findIndex((spec) => spec.id === track.id);
-        if (targetIndex < 0) continue;
-
-        // Ignore weak masks so a transient color hit cannot erase a good capture.
-        let matchedCells = 0;
-        for (let i = 0; i < maskCells.length; i++) {
-          if (maskCells[i] === targetIndex + 1) matchedCells++;
-        }
-        if (matchedCells < 4) continue;
+        if (!hasUsableAppearanceMask(track.state, maskCells, targetIndex)) continue;
 
         const left = Math.max(0, Math.floor((track.x - track.w * 0.62) * viewPixelsW));
         const top = Math.max(0, Math.floor((track.y - track.h * 0.62) * viewPixelsH));
