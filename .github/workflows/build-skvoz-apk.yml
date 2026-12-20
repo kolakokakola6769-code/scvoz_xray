@@ -47,6 +47,26 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           git clone --depth 1 --branch "$tag" "$repo" "$RUNNER_TEMP/Web2APK"
 
+      - name: Configure Maven mirrors for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-mirrors.gradle" <<'GRADLE'
+          allprojects {
+            afterEvaluate {
+              repositories.clear()
+              repositories {
+                maven { url 'https://maven.aliyun.com/repository/google' }
+                maven { url 'https://maven.aliyun.com/repository/central' }
+                google()
+                mavenCentral()
+              }
+            }
+          }
+          GRADLE
+          echo "Configured Aliyun Google Maven and Central mirrors with official fallbacks."
+
       - name: Build APK with Web2APK
         env:
           WEB_DIR: ${{ github.workspace }}/phase3-source/skvoz_src
