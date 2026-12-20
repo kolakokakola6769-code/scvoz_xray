@@ -7,7 +7,7 @@
   "url": "",
   "webDir": ".vercel/output/static",
   "buildCommand": "npm ci && npm run build:dev",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "backgroundColor": "#080d18",
   "permissions": [
     "CAMERA",
