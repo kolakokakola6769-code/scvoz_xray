@@ -198,12 +198,20 @@ export function SkvozApp() {
 
     let raf = 0;
     let last = performance.now();
+    let lastPaintAt = 0;
     let lastHud = 0;
     let frames = 0;
     let fpsStamp = performance.now();
     let lastNeuralAt = 0;
 
     const loop = (now: number) => {
+      // Cap the full camera + vision pipeline to a stable 30 FPS. RAF can run
+      // at 60/120 Hz, but repeatedly scanning/matching every refresh overloaded phones.
+      if (now - lastPaintAt < 33) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastPaintAt = now;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       frames += 1;
