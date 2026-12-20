@@ -5,11 +5,14 @@
   "versionCode": 1,
   "apkName": "Skvoz-XRay",
   "url": "",
-  "webDir": ".output/public",
+  "webDir": ".vercel/output/static",
   "buildCommand": "npm ci && npm run build:dev",
   "orientation": "portrait",
   "backgroundColor": "#080d18",
-  "permissions": ["CAMERA", "INTERNET"],
+  "permissions": [
+    "CAMERA",
+    "INTERNET"
+  ],
   "allowNavigation": [],
   "offlinePage": false
 }
