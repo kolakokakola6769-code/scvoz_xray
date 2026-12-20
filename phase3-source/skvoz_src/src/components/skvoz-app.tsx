@@ -140,6 +140,7 @@ function stateLabel(state: TrackSnapshot["state"]) {
 }
 
 export function SkvozApp() {
+  const rawViewRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<HTMLCanvasElement>(null);
   const analyzeRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -157,7 +158,7 @@ export function SkvozApp() {
   const targetsRef = useRef<TargetSpec[]>(TABLE_TARGETS);
   const logRef = useRef<LogLine[]>([]);
 
-  const [mode, setMode] = useState<Mode>("table");
+  const [mode, setMode] = useState<Mode>("camera");
   const [flags, setFlags] = useState<UiFlags>(DEFAULT_FLAGS);
   const [locks, setLocks] = useState<TargetSpec[]>([]);
   const [camError, setCamError] = useState("");
@@ -177,10 +178,12 @@ export function SkvozApp() {
   targetsRef.current = mode === "table" ? TABLE_TARGETS : locks;
 
   useEffect(() => {
+    const rawView = rawViewRef.current;
+    const raw = rawView?.getContext("2d");
     const view = viewRef.current;
     const analyze = analyzeRef.current;
     const stage = stageRef.current;
-    if (!view || !analyze || !stage) return;
+    if (!rawView || !raw || !view || !analyze || !stage) return;
     const vctx = view.getContext("2d");
     const actx = analyze.getContext("2d", { willReadFrequently: true });
     if (!vctx || !actx) return;
@@ -205,7 +208,7 @@ export function SkvozApp() {
       last = now;
       frames += 1;
       const rect = stage.getBoundingClientRect();
-      const w = Math.max(10, rect.width);
+      const w = Math.max(10, rect.width / 2);
       const h = Math.max(10, rect.height);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const bw = Math.round(w * dpr);
@@ -214,6 +217,11 @@ export function SkvozApp() {
         view.width = bw;
         view.height = bh;
       }
+      if (rawView.width !== bw || rawView.height !== bh) {
+        rawView.width = bw;
+        rawView.height = bh;
+      }
+      raw.setTransform(dpr, 0, 0, dpr, 0, 0);
       vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       actx.setTransform(1, 0, 0, 1, 0, 0);
       actx.imageSmoothingEnabled = false;
@@ -228,9 +236,12 @@ export function SkvozApp() {
         const video = videoRef.current;
         vctx.fillStyle = "#0c1114";
         vctx.fillRect(0, 0, w, h);
+        raw.fillStyle = "#0c1114";
+        raw.fillRect(0, 0, w, h);
         actx.fillStyle = "#0c1114";
         actx.fillRect(0, 0, 240, 135);
         if (video && video.readyState >= 2) {
+          drawCover(raw, video, w, h);
           drawCover(vctx, video, w, h);
           drawCover(actx, video, 240, 135);
         }
@@ -395,7 +406,7 @@ export function SkvozApp() {
   }, []);
 
   function localPoint(event: { clientX: number; clientY: number }) {
-    const rect = stageRef.current?.getBoundingClientRect();
+    const rect = (event as PointerEvent<HTMLCanvasElement>).currentTarget.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return { x: 0.5, y: 0.5 };
     return {
       x: (event.clientX - rect.left) / rect.width,
@@ -461,7 +472,7 @@ export function SkvozApp() {
       setLocks([]);
       setMode("camera");
     } catch {
-      setCamError("Камера не открылась. Стол уже умеет прятать кубик — можно остаться на нём.");
+      setCamError("Камера не открылась. Проверь разрешение на использование камеры в настройках телефона.");
     }
   }
 
@@ -510,20 +521,6 @@ export function SkvozApp() {
           <div className="flex gap-2">
             <button
               type="button"
-              aria-pressed={mode === "table"}
-              onClick={backToTable}
-              className={
-                "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium " +
-                (mode === "table"
-                  ? "border-phosphor bg-phosphor text-ink"
-                  : "border-line bg-surface text-fg")
-              }
-            >
-              <Crosshair className="size-4" aria-hidden="true" />
-              Стол
-            </button>
-            <button
-              type="button"
               aria-pressed={mode === "camera"}
               onClick={() => void enableCamera()}
               className={
@@ -544,16 +541,19 @@ export function SkvozApp() {
         <section className="min-w-0">
           <div
             ref={stageRef}
-            className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-surface"
+            className="relative grid aspect-video w-full grid-cols-2 overflow-hidden rounded-2xl border border-line bg-surface"
           >
+            <canvas
+              ref={rawViewRef}
+              className="h-full w-full touch-none border-r border-line"
+              aria-label="Обычная камера — нажмите на объект для выбора"
+              onPointerDown={onSample}
+            />
             <canvas
               ref={viewRef}
               className="h-full w-full touch-none"
-              aria-label="Стол со стаканами и рентген-меткой кубика"
-              onPointerDown={mode === "camera" ? onSample : onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
+              aria-label="Обработанная камера — выбранные объекты с рентген-обводкой"
+              onPointerDown={onSample}
             />
             <canvas ref={analyzeRef} className="hidden" aria-hidden="true" />
             <video ref={videoRef} className="hidden" playsInline muted />
