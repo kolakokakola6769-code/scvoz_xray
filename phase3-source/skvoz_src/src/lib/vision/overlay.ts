@@ -144,8 +144,8 @@ export function paintOverlay(
       const bw = Math.max(36, track.w * w * 1.15);
       const bh = Math.max(36, track.h * h * 1.15);
       ctx.setLineDash(track.state === "xray" ? [6, 5] : []);
-      ctx.strokeStyle = track.state === "lost" ? MUTED : track.state === "xray" ? PHOS : FG;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 2.5;
       ctx.strokeRect(x - bw / 2, y - bh / 2, bw, bh);
       ctx.setLineDash([]);
     }
