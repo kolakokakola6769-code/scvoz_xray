@@ -98,14 +98,17 @@ export function cubeSpec(key: CubeKey): TargetSpec {
 }
 
 export function specFromSample(id: string, label: string, hsv: HSV): TargetSpec {
+  // Neutral gray / low-saturation objects have unstable hue values; match them by
+  // a bounded saturation and brightness band instead of rejecting them at s >= 0.3.
+  const neutral = hsv.s < 0.24;
   return {
     id,
     label,
     h: hsv.h,
-    hueTol: 16,
-    sMin: Math.max(0.3, hsv.s * 0.62),
-    sMax: 1,
-    vMin: Math.max(0.18, hsv.v * 0.5),
+    hueTol: neutral ? 180 : 16,
+    sMin: neutral ? 0 : Math.max(0.3, hsv.s * 0.62),
+    sMax: neutral ? 0.32 : 1,
+    vMin: Math.max(0.12, hsv.v * (neutral ? 0.42 : 0.5)),
     vMax: 1,
   };
 }
