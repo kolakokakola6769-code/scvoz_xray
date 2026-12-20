@@ -166,7 +166,18 @@ export default defineConfig(({ command, isPreview }) => ({
     // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
     grokPwaPlugin(),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      // Web2APK needs a static HTML entry point. SPA mode generates one
+      // while keeping the app client-rendered inside the WebView.
+      spa: {
+        enabled: true,
+        prerender: {
+          outputPath: "/index.html",
+          crawlLinks: false,
+          retryCount: 0,
+        },
+      },
+    }),
     ...(command === "build" || isPreview
       ? [
           nitro({
