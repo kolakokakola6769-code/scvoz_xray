@@ -442,8 +442,8 @@ export function SkvozApp() {
     const neuralHit = neuralDetectionsRef.current
       .filter((detection) => detection.score >= 0.42 && px >= detection.bbox[0] && py >= detection.bbox[1] && px <= detection.bbox[0] + detection.bbox[2] && py <= detection.bbox[1] + detection.bbox[3])
       .sort((a, b) => b.score - a.score)[0];
-    if (!hsv || hsv.s < 0.22 || hsv.v < 0.2) {
-      setSampleHint("Мало цвета. Нажмите в центр кубика, не на стол.");
+    if (!hsv) {
+      setSampleHint("Не удалось считать точку. Нажмите ещё раз на объект.");
       return;
     }
     setSampleHint("");
