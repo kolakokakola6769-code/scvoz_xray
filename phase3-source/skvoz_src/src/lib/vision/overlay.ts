@@ -167,6 +167,7 @@ export function paintOverlay(
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 2.2;
       ctx.lineJoin = "round";
+      ctx.lineCap = "round";
       ctx.stroke();
     }
 
