@@ -141,13 +141,33 @@ export function paintOverlay(
     }
 
     if (flags.boxes) {
-      const bw = Math.max(36, track.w * w * 1.15);
-      const bh = Math.max(36, track.h * h * 1.15);
-      ctx.setLineDash(track.state === "xray" ? [6, 5] : []);
+      // Draw the real boundary of the selected target segmentation, not a tracker rectangle.
+      const targetValue = tracks.indexOf(track) + 1;
+      const cellW = w / cols;
+      const cellH = h / rows;
+      ctx.beginPath();
+      for (let my = 0; my < rows; my++) {
+        for (let mx = 0; mx < cols; mx++) {
+          if (mask[my * cols + mx] !== targetValue) continue;
+          const left = mx * cellW, top = my * cellH;
+          if (my === 0 || mask[(my - 1) * cols + mx] !== targetValue) {
+            ctx.moveTo(left, top); ctx.lineTo(left + cellW, top);
+          }
+          if (mx === cols - 1 || mask[my * cols + mx + 1] !== targetValue) {
+            ctx.moveTo(left + cellW, top); ctx.lineTo(left + cellW, top + cellH);
+          }
+          if (my === rows - 1 || mask[(my + 1) * cols + mx] !== targetValue) {
+            ctx.moveTo(left + cellW, top + cellH); ctx.lineTo(left, top + cellH);
+          }
+          if (mx === 0 || mask[my * cols + mx - 1] !== targetValue) {
+            ctx.moveTo(left, top + cellH); ctx.lineTo(left, top);
+          }
+        }
+      }
       ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x - bw / 2, y - bh / 2, bw, bh);
-      ctx.setLineDash([]);
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
     }
 
     if (track.state === "xray") {
