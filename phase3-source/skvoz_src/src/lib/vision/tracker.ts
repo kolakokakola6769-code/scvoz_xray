@@ -697,8 +697,8 @@ export function estimateCameraShift(tr: Tracker, frame: Frame): { dx: number; dy
 
   const flows: { dx: number; dy: number; error: number }[] = [];
   const patchRadius = 1;
-  const searchRadius = 6;
-  const maxFeatures = 56;
+  const searchRadius = 4;
+  const maxFeatures = 28;
   // Spatially thin the strongest corners so one textured region cannot dominate.
   const occupied = new Uint8Array(COLS * ROWS);
   for (const point of candidates) {
